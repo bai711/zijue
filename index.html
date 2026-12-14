@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f3eb"><title>字觉 · 六笔输入法动态海报展</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#323e60;font:14px system-ui,"Microsoft YaHei",sans-serif}main{margin:auto;width:min(94%,680px);height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding: max(12px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom))}header,footer,nav,.bar{display:flex;align-items:center;justify-content:space-between}header{margin:0 3%;border-bottom:1px solid #333e5f36;padding-bottom:10px}strong{font:700 26px SimSun,serif;letter-spacing:.15em}small{font-size:11px;letter-spacing:.13em}b{color:#cc3033;font-weight:500}section{position:relative;display:grid;place-items:center;min-height:0;touch-action:pan-x pinch-zoom}video{display:block;width:100%;height:100%;position:absolute;object-fit:contain;cursor:pointer}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 7px;touch-action:manipulation}button:hover,button[aria-current=true]{color:#c32830}button:focus-visible{outline:2px solid #627193}footer{margin:0 3%;display:block}nav{border-block:1px solid #343f6136}nav button{font-size:15px;position:relative;flex:1}nav span{font:italic 13px Georgia;margin-right:7px}nav button[aria-current=true]:before{content:"";position:absolute;inset:-1px 10% auto;height:2px;background:currentColor}.bar{margin-top:5px}#progress{position:absolute;bottom:0;height:2px;left:3%;background:#ce3940;width:94%;transform-origin:left;transform:scaleX(0)}.bar button{font-size:13px}#hint{color:#616c86;font-size:12px}section:fullscreen{background:#171d2b}#error{z-index:2;background:#f6f3eb;padding:12px}a{color:inherit}@media(max-height:540px){header,#hint{display:none}main{grid-template-rows:minmax(0,1fr) auto;padding:0}footer{display:flex}nav{flex:1;border:0}.bar{margin:0}nav span{display:none}}
+</style>
+<main><header><strong>字觉</strong><small>六笔输入法 · 动态海报展</small><small><b id="count">01</b> / 03</small></header>
+<section><video src="1.mp4" poster="1.jpg" muted autoplay playsinline loop preload="auto" aria-label="田 · 笔顺篇"></video><div id="progress"></div><a hidden id="error" href="1.mp4">直接观看视频 ↗</a></section>
+<footer><nav aria-label="选择海报"><button aria-current="true"><span>01</span>笔顺</button><button><span>02</span>记忆</button><button><span>03</span>字形</button></nav>
+<div class="bar"><button id="play">播放</button><button id="sound">开启声音</button><small id="hint">上下滑动切换</small><button id="full">全屏 ⛶</button></div></footer></main>
+<script>
+const $=s=>document.querySelector(s),v=$('video'),panel=$('section'),tabs=[...document.querySelectorAll('nav button')];
+let index=0,y=0,x=0,swiped=false;
+function start(){v.play().catch(err=>{if(err.name==='NotAllowedError')$('#play').textContent='点击播放'})}
+function choose(i){index=(i+3)%3;let n=index+1;tabs.forEach((b,k)=>b.setAttribute('aria-current',k===index));$('#count').textContent='0'+n;$('#error').hidden=true;$('#error').href=n+'.mp4';v.poster=n+'.jpg';v.src=n+'.mp4';v.ariaLabel=['田 · 笔顺篇','寰 · 记忆篇','士土 · 字形篇'][index];start()}
+tabs.forEach((b,i)=>b.onclick=()=>choose(i));
+function toggle(){v.paused?start():v.pause()}
+v.onplay=()=>$('#play').textContent='暂停';v.onpause=()=>$('#play').textContent='播放';v.onerror=()=>$('#error').hidden=false;
+v.ontimeupdate=()=>$('#progress').style.transform='scaleX('+(v.currentTime/v.duration||0)+')';
+$('#play').onclick=toggle;v.onclick=()=>{if(!swiped)toggle()};
+$('#sound').onclick=()=>{v.muted=!v.muted;if(!v.muted)start()};v.onvolumechange=()=>$('#sound').textContent=v.muted?'开启声音':'静音';
+$('#full').onclick=async()=>{try{if(v.requestFullscreen)await v.requestFullscreen();else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();else window.open(v.src)}catch{window.open(v.src)}};
+panel.ontouchstart=e=>{swiped=false;y=e.touches[0].clientY;x=e.touches[0].clientX};
+panel.ontouchend=e=>{let d=y-e.changedTouches[0].clientY;if(Math.abs(d)>45&&Math.abs(d)>Math.abs(x-e.changedTouches[0].clientX)){swiped=true;choose(index+Math.sign(d));setTimeout(()=>swiped=false,450)}};
+document.onkeydown=e=>{if(['ArrowDown','ArrowRight'].includes(e.key))choose(index+1);if(['ArrowUp','ArrowLeft'].includes(e.key))choose(index-1)};
+v.muted=true;start()
+</script></html>

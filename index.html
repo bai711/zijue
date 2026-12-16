@@ -1,30 +1,41 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f6f3eb"><title>字觉 · 六笔输入法动态海报展</title>
+<link rel="preload" as="image" href="mobile/1.webp" fetchpriority="high">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#323e60;font:14px system-ui,"Microsoft YaHei",sans-serif}main{margin:auto;width:min(94%,680px);height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(12px,env(safe-area-inset-top)) 0 max(14px,env(safe-area-inset-bottom))}header,nav,.bar{display:flex;align-items:center;justify-content:space-between}header{margin:0 3%;border-bottom:1px solid #333e5f36;padding-bottom:10px}strong{font:700 26px SimSun,serif;letter-spacing:.15em}small{font-size:11px;letter-spacing:.13em}b{color:#cc3033;font-weight:500}section{position:relative;min-height:0;touch-action:pan-x pinch-zoom}video{width:100%;height:100%;position:absolute;object-fit:contain;cursor:pointer}button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0 5px;touch-action:manipulation;text-decoration:none}a{display:flex;align-items:center}button:hover,button[aria-current=true],a:hover{color:#c32830}footer{margin:0 3%}nav{border-block:1px solid #343f6136}nav button{font-size:15px;position:relative;flex:1}nav span{font:italic 13px Georgia;margin-right:7px}nav button[aria-current=true]:before{content:"";position:absolute;inset:-1px 10% auto;height:2px;background:currentColor}.bar{font-size:13px}#progress{position:absolute;bottom:0;height:2px;left:3%;background:#ce3940;width:94%;transform-origin:left;transform:scaleX(0)}#hint{color:#616c86;font-size:11px;text-align:center}video:fullscreen{background:#171d2b}@media(max-width:370px){.bar{font-size:12px}#hint{max-width:64px}}@media(max-height:540px){header,#hint{display:none}main{grid-template-rows:minmax(0,1fr) auto;padding:0}footer{display:flex}nav{flex:1;border:0}nav span{display:none}}
 </style>
 <main><header><strong>字觉</strong><small>六笔输入法 · 动态海报展</small><small><b id="count">01</b> / 03</small></header>
 <section>
-<video  poster="1.jpg" aria-label="田 · 笔顺篇" loop playsinline webkit-playsinline preload="auto"></video>
-<video hidden poster="2.jpg" aria-label="寰 · 记忆篇" loop playsinline webkit-playsinline preload="auto"></video>
-<video hidden poster="3.jpg" aria-label="士土 · 字形篇" loop playsinline webkit-playsinline preload="auto"></video>
+<video poster="mobile/1.webp" aria-label="田 · 笔顺篇" loop playsinline webkit-playsinline preload="auto"></video>
+<video hidden aria-label="寰 · 记忆篇" loop playsinline webkit-playsinline preload="auto"></video>
+<video hidden aria-label="士土 · 字形篇" loop playsinline webkit-playsinline preload="auto"></video>
 <div id="progress"></div></section>
 <footer><nav aria-label="选择海报"><button aria-current="true"><span>01</span>笔顺</button><button><span>02</span>记忆</button><button><span>03</span>字形</button></nav>
 <div class="bar"><button id="play">播放</button><button id="sound">静音</button><div id="hint" aria-live="polite">加载中…</div><a href="1.mp4">原片 ↗</a><button id="full">全屏 ⛶</button></div></footer></main>
 <script>
-const $=s=>document.querySelector(s),vs=[...document.querySelectorAll('video')],tabs=[...document.querySelectorAll('nav button')];
-let i=0,x,y,skip=0,timer,serial=0,wanted=true,silent=false,blocked=false;
-function label(){ $('#sound').textContent=silent||blocked?'开启声音':'静音';$('#sound').style.color=blocked?'#c32830':'' }
+const $=s=>document.querySelector(s),vs=[...document.querySelectorAll('video')],tabs=[...document.querySelectorAll('nav button')],net=navigator.connection||{};
+let low=net.saveData||/2g|3g/.test(net.effectiveType)||net.downlink<1.5,i=0,x,y,skip=0,timer,serial=0,wanted=true,silent=false,blocked=false,warmed=false;
+function label(){$('#sound').textContent=silent||blocked?'开启声音':'静音';$('#sound').style.color=blocked?'#c32830':''}
 function state(a,b){$('#play').textContent=a;$('#hint').textContent=b;label()}
 function playing(){clearTimeout(timer);state('暂停',blocked?'轻点画面开声':'上下滑动切换')}
 function wait(){
  clearTimeout(timer);state('重试','缓冲中…');
- timer=setTimeout(()=>{if(wanted)state('重试','网络慢，可重试')},7500)
+ timer=setTimeout(()=>{if(!wanted)return;const v=vs[i];if(v.readyState>=3&&!v.paused){playing();return}
+ if(v.quality===864){low=true;v.quality=540;start(true)}else state('重试','网络慢，可重试')},4200)
 }
+function cover(k){const v=vs[k];if(!v.poster)v.poster='mobile/'+(k+1)+'.webp'}
 function load(k,retry=false){
- const v=vs[k];if(!v.hasAttribute('src')||retry){v.src=(k+1)+'.mp4'+(retry?'?retry='+Date.now():'');v.load()}
+ const v=vs[k];cover(k);if(v.hasAttribute('src')&&!retry)return;
+ v.quality=v.quality||(low?540:864);
+ const url='mobile/'+(k+1)+'-'+v.quality+'.mp4';
+ v.src=url+(retry&&v.getAttribute('src')?.startsWith(url)?'?retry='+Date.now():'');v.load()
 }
-function warm(){vs.forEach((v,k)=>{if(k!==i)load(k)})}
+function warm(){
+ if(warmed)return;warmed=true;vs.forEach((v,k)=>cover(k));
+ if(net.saveData)return;
+ const next=(i+1)%3,last=(i+2)%3;
+ setTimeout(()=>load(next),350);setTimeout(()=>load(last),1400)
+}
 async function start(retry=false){
  const id=++serial,v=vs[i];wanted=true;blocked=false;wait();load(i,retry||!!v.error);v.muted=silent;
  try{await v.play()}catch(e){
@@ -41,7 +52,7 @@ vs.forEach((v,k)=>{
  v.onwaiting=()=>{if(k===i&&wanted)wait()};
  v.onpause=()=>{if(k===i&&!v.error&&v.readyState>=2&&!v.seeking&&v.paused){clearTimeout(timer);state('播放','轻点画面播放')}};
  v.ontimeupdate=()=>{if(k===i)$('#progress').style.transform='scaleX('+(v.currentTime/v.duration||0)+')'};
- v.onerror=()=>{if(!v.retried){v.retried=true;if(k===i&&wanted)start(true);else load(k,true);return}
+ v.onerror=()=>{if(!v.retried){v.retried=true;v.quality=540;if(k===i&&wanted)start(true);else load(k,true);return}
  if(k===i){clearTimeout(timer);state('重试','可打开原片')}};
 });
 function pick(n){
@@ -61,5 +72,5 @@ $('#full').onclick=async()=>{let v=vs[i];try{if(v.requestFullscreen)await v.requ
 $('section').ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY};
 $('section').ontouchend=e=>{let t=e.changedTouches[0],d=y-t.clientY;if(Math.abs(d)>42&&Math.abs(d)>Math.abs(x-t.clientX)){skip=Date.now()+450;pick(i+Math.sign(d))}};
 document.onkeydown=e=>{if(['ArrowDown','ArrowRight'].includes(e.key))pick(i+1);if(['ArrowUp','ArrowLeft'].includes(e.key))pick(i-1)};
-start();setTimeout(warm,1800)
+start()
 </script></html>
